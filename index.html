@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tablero de Gestión — 24 Cuadros</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">24</div>
+        <div>
+          <h1>Tablero de Gestión</h1>
+          <p class="subtitle">Control operativo de bloques #1 al #24</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-export" class="btn btn-secondary" title="Descargar respaldo en JSON">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Exportar JSON
+        </button>
+        <label for="input-import" class="btn btn-secondary" title="Restaurar respaldo desde archivo JSON">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Importar JSON
+        </label>
+        <input type="file" id="input-import" accept=".json,application/json" hidden>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Buscar por #número, título o descripción..."
+          aria-label="Buscar cuadros o registros"
+        >
+      </div>
+
+      <div class="filter-group" role="group" aria-label="Filtrar por estado">
+        <button type="button" class="filter-btn is-active" data-filter="todos">
+          Todos <span class="filter-count" id="count-todos">24</span>
+        </button>
+        <button type="button" class="filter-btn" data-filter="pendiente">
+          <span class="dot dot-pendiente"></span>
+          Pendientes <span class="filter-count" id="count-pendiente">0</span>
+        </button>
+        <button type="button" class="filter-btn" data-filter="en_trabajo">
+          <span class="dot dot-en_trabajo"></span>
+          En trabajo <span class="filter-count" id="count-en_trabajo">0</span>
+        </button>
+        <button type="button" class="filter-btn" data-filter="realizado">
+          <span class="dot dot-realizado"></span>
+          Realizados <span class="filter-count" id="count-realizado">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <section class="summary-bar" aria-label="Resumen general">
+      <div class="summary-chip">
+        <span class="summary-label">Total registros:</span>
+        <strong id="summary-total-entries">0</strong>
+      </div>
+      <div class="summary-chip">
+        <span class="dot dot-pendiente"></span>
+        <span class="summary-label">Pendientes:</span>
+        <strong id="summary-entries-pendiente">0</strong>
+      </div>
+      <div class="summary-chip">
+        <span class="dot dot-en_trabajo"></span>
+        <span class="summary-label">En trabajo:</span>
+        <strong id="summary-entries-en_trabajo">0</strong>
+      </div>
+      <div class="summary-chip">
+        <span class="dot dot-realizado"></span>
+        <span class="summary-label">Realizados:</span>
+        <strong id="summary-entries-realizado">0</strong>
+      </div>
+      <div class="summary-chip summary-chip-muted">
+        <span class="summary-label">Vacíos:</span>
+        <strong id="summary-blocks-empty">24</strong>
+      </div>
+    </section>
+
+    <section id="board-grid" class="board-grid" aria-label="Cuadrícula de 24 cuadros"></section>
+
+    <div id="empty-filter-state" class="empty-filter-state" hidden>
+      <p>No se encontraron cuadros que coincidan con la búsqueda o el filtro actual.</p>
+      <button type="button" id="btn-clear-filters" class="btn btn-secondary">Limpiar filtros</button>
+    </div>
+  </main>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+  <aside
+    id="block-drawer"
+    class="drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    hidden
+  >
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <span id="drawer-block-badge" class="block-number-badge">#1</span>
+        <div>
+          <h2 id="drawer-title">Cuadro #1</h2>
+          <p id="drawer-status-summary" class="drawer-subtitle">Sin registros</p>
+        </div>
+      </div>
+      <button type="button" id="btn-close-drawer" class="icon-btn" aria-label="Cerrar panel">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <form id="entry-form" class="entry-form" novalidate>
+        <input type="hidden" id="entry-edit-id" value="">
+        <div class="form-header-row">
+          <h3 id="form-heading">Nuevo registro</h3>
+          <button type="button" id="btn-cancel-edit" class="btn-link" hidden>Cancelar edición</button>
+        </div>
+
+        <div class="form-field">
+          <label for="entry-title">Título <span class="required">*</span></label>
+          <input
+            type="text"
+            id="entry-title"
+            maxlength="100"
+            placeholder="Ej: Revisión de limpieza o mantenimiento"
+            required
+          >
+          <span id="entry-title-error" class="field-error" hidden>Ingresa un título para el registro.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="entry-description">Descripción corta</label>
+          <textarea
+            id="entry-description"
+            rows="2"
+            maxlength="240"
+            placeholder="Detalles breves u observaciones (opcional)"
+          ></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="entry-status">Estado</label>
+            <select id="entry-status">
+              <option value="pendiente">Pendiente</option>
+              <option value="en_trabajo">En trabajo</option>
+              <option value="realizado">Realizado</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" id="btn-submit-entry" class="btn btn-primary">Agregar registro</button>
+          </div>
+        </div>
+      </form>
+
+      <form id="lost-form" class="entry-form" novalidate hidden>
+        <input type="hidden" id="lost-edit-id" value="">
+        <div class="form-header-row">
+          <h3 id="lost-form-heading">Nuevo objeto perdido</h3>
+          <button type="button" id="btn-cancel-lost-edit" class="btn-link" hidden>Cancelar edición</button>
+        </div>
+
+        <div class="form-field">
+          <label for="lost-item-name">Objeto <span class="required">*</span></label>
+          <input
+            type="text"
+            id="lost-item-name"
+            maxlength="120"
+            placeholder="Ej: Cargador USB-C, llaves, gafas de sol"
+            required
+          >
+          <span id="lost-item-error" class="field-error" hidden>Ingresa el nombre o descripción del objeto.</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="lost-date">Fecha <span class="required">*</span></label>
+            <input type="date" id="lost-date" required>
+            <span id="lost-date-error" class="field-error" hidden>Selecciona una fecha.</span>
+          </div>
+          <div class="form-field">
+            <label for="lost-room">Habitación <span class="required">*</span></label>
+            <input
+              type="text"
+              id="lost-room"
+              list="rooms-datalist"
+              maxlength="40"
+              placeholder="Ej: #5 o Lobby"
+              required
+            >
+            <datalist id="rooms-datalist"></datalist>
+            <span id="lost-room-error" class="field-error" hidden>Indica la habitación o lugar.</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="lost-shift">Turno</label>
+            <select id="lost-shift">
+              <option value="Mañana">Mañana</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noche">Noche</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="lost-finder">Quién lo encontró <span class="required">*</span></label>
+            <input
+              type="text"
+              id="lost-finder"
+              maxlength="80"
+              placeholder="Nombre de la persona"
+              required
+            >
+            <span id="lost-finder-error" class="field-error" hidden>Indica quién lo encontró.</span>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="lost-status">Estado</label>
+            <select id="lost-status">
+              <option value="guardado">Guardado</option>
+              <option value="retirado">Retirado</option>
+              <option value="perdido">Perdido</option>
+              <option value="desechado">Desechado</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" id="btn-submit-lost" class="btn btn-primary">Registrar objeto</button>
+          </div>
+        </div>
+      </form>
+
+      <div class="entries-section">
+        <div class="entries-section-header">
+          <div class="entries-title-wrap">
+            <h3 id="entries-section-title">Registros del cuadro</h3>
+            <span id="drawer-entries-count" class="count-pill">0</span>
+          </div>
+          <div class="drawer-list-actions">
+            <button type="button" id="btn-copy-list" class="btn-small" title="Copiar el listado actual al portapapeles">Copiar listado</button>
+            <button type="button" id="btn-download-list" class="btn-small" title="Descargar el listado actual en archivo de texto">Descargar .txt</button>
+          </div>
+        </div>
+
+        <div id="drawer-filter-group-rooms" class="drawer-filter-group" role="group" aria-label="Pedir listado por estado">
+          <button type="button" class="drawer-filter-btn is-active" data-drawer-filter="todos">
+            Todos <span class="filter-count" id="drawer-count-todos">0</span>
+          </button>
+          <button type="button" class="drawer-filter-btn" data-drawer-filter="pendiente">
+            <span class="dot dot-pendiente"></span>
+            Pendientes <span class="filter-count" id="drawer-count-pendiente">0</span>
+          </button>
+          <button type="button" class="drawer-filter-btn" data-drawer-filter="en_trabajo">
+            <span class="dot dot-en_trabajo"></span>
+            En trabajo <span class="filter-count" id="drawer-count-en_trabajo">0</span>
+          </button>
+          <button type="button" class="drawer-filter-btn" data-drawer-filter="realizado">
+            <span class="dot dot-realizado"></span>
+            Realizados <span class="filter-count" id="drawer-count-realizado">0</span>
+          </button>
+        </div>
+
+        <div id="drawer-filter-group-lost" class="drawer-filter-group" role="group" aria-label="Filtrar objetos perdidos por estado" hidden>
+          <button type="button" class="drawer-filter-btn is-active" data-drawer-filter="todos">
+            Todos <span class="filter-count" id="lost-count-todos">0</span>
+          </button>
+          <button type="button" class="drawer-filter-btn" data-drawer-filter="guardado">
+            <span class="dot dot-guardado"></span>
+            Guardado <span class="filter-count" id="lost-count-guardado">0</span>
+          </button>
+          <button type="button" class="drawer-filter-btn" data-drawer-filter="retirado">
+            <span class="dot dot-retirado"></span>
+            Retirado <span class="filter-count" id="lost-count-retirado">0</span>
+          </button>
+          <button type="button" class="drawer-filter-btn" data-drawer-filter="perdido">
+            <span class="dot dot-perdido"></span>
+            Perdido <span class="filter-count" id="lost-count-perdido">0</span>
+          </button>
+          <button type="button" class="drawer-filter-btn" data-drawer-filter="desechado">
+            <span class="dot dot-desechado"></span>
+            Desechado <span class="filter-count" id="lost-count-desechado">0</span>
+          </button>
+        </div>
+
+        <ul id="entries-list" class="entries-list"></ul>
+        <div id="entries-empty" class="entries-empty">
+          Este cuadro aún no tiene registros. Agrega el primero usando el formulario de arriba.
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="hover-popover" class="hover-popover" role="tooltip" hidden></div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
